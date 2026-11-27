@@ -93,7 +93,10 @@ if ($bg.Count -eq 0 -or @($bg | Where-Object { "$($_.UserPrincipalName)$($_.Id)"
 #region Connect
 $services = @('Graph')
 if ($config.ConnectAzure) { $services += 'Azure' }
-$connectParams = @{ Service = $services; TenantId = $config.TenantId }
+# Always start from a fresh sign-in. An existing session (for example from a consent step) can hold an
+# access token issued before your PIM role was activated; that token keeps its old roles for ~1 hour.
+Disconnect-MgGraph -ErrorAction Ignore | Out-Null
+$connectParams = @{ Service = $services; TenantId = $config.TenantId; Force = $true }
 if ($config.UseDeviceCode) { $connectParams.UseDeviceCode = $true }
 Connect-ZtAssessment @connectParams
 
@@ -102,6 +105,34 @@ $missing = @($scopes | Where-Object { $granted -notcontains $_ })
 if ($missing.Count -gt 0) {
     throw "Your token is missing these scopes: $($missing -join ', '). Run Grant-IdentityAssessmentConsent.ps1 first."
 }
+
+# Check the directory roles inside the token (wids claim), not just your PIM activation
+$readerRoles = @{
+    'f2ef992c-3afb-46b9-b7cf-a126ee74c451' = 'Global Reader'
+    '62e90394-69f5-4237-9190-012177145e10' = 'Global Administrator'
+    '5d6b6bb7-de71-4623-b4af-96380a352509' = 'Security Reader'
+    '194ae4cb-b126-40b2-bd5b-6091b380977d' = 'Security Administrator'
+}
+$tokenRoles = $null
+try {
+    $response = Invoke-MgGraphRequest -Method GET -Uri 'v1.0/me?$select=id' -OutputType HttpResponseMessage
+    $jwt = $response.RequestMessage.Headers.Authorization.Parameter
+    $payload = $jwt.Split('.')[1].Replace('-', '+').Replace('_', '/')
+    $payload = $payload.PadRight($payload.Length + (4 - $payload.Length % 4) % 4, '=')
+    $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
+    $tokenRoles = @($claims.wids | Where-Object { $readerRoles.ContainsKey($_) } | ForEach-Object { $readerRoles[$_] })
+}
+catch { Write-Warning "Could not read roles from the token ($_). Continuing." }
+if ($null -ne $tokenRoles) {
+    if ($tokenRoles.Count -eq 0) {
+        throw "Your token has no Global Reader (or equivalent) role. Activate Global Reader in PIM, wait 2-3 minutes, close this PowerShell window and run again."
+    }
+    Write-Host "Token roles: $($tokenRoles -join ', ')" -ForegroundColor DarkGray
+}
+
+# Probe one role-gated endpoint before spending time on exports
+try { $null = Invoke-MgGraphRequest -Method GET -Uri 'beta/identity/conditionalAccess/policies?$top=1&$select=id' }
+catch { throw "Reading Conditional Access policies failed ($($_.Exception.Message)). Fix this before running; most tests depend on it." }
 #endregion
 
 #region Run
