@@ -18,27 +18,31 @@ function Invoke-ZtTenantInfo {
     Add-ZtTenantOverview # Always run (shown on dashboard)
     Add-ZtAgentOverview # Always run (shown on dashboard)
 
-    if ($Pillar -in ('All', 'AI')) {
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'AI')) {
         Add-ZtAgentOwnershipDistribution -Database $Database
     }
 
     # Only run if Pillar is All or Identity
-    if ($Pillar -in ('All', 'Identity')) {
-        Add-ZtOverviewCaMfa -Database $Database
-        Add-ZtOverviewCaDevicesAllUsers -Database $Database
-        Add-ZtOverviewAuthMethodsAllUsers -Database $Database
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'Identity')) {
+        # [Custom] These overviews read the SignIn table and the all-user registration report.
+        # In the targeted identity profile those exports are skipped, so only the privileged-user view runs.
+        if (-not (Get-PSFConfigValue -FullName 'ZeroTrustAssessment.Custom.TargetedMode' -Fallback $false)) {
+            Add-ZtOverviewCaMfa -Database $Database
+            Add-ZtOverviewCaDevicesAllUsers -Database $Database
+            Add-ZtOverviewAuthMethodsAllUsers -Database $Database
+        }
         Add-ZtOverviewAuthMethodsPrivilegedUsers -Database $Database
     }
 
-    if ($Pillar -in ('All', 'Network')) {
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'Network')) {
         Add-ZtOverviewPrivateAccess
     }
 
-    if ($Pillar -in ('All', 'Data')) {
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'Data')) {
         Add-ZtOverviewSensitivityLabelProtection
     }
 
-    if ($Pillar -in ('All', 'Devices')) {
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'Devices')) {
         $IntunePlan = Get-ZtLicenseInformation -Product Intune
         Add-ZtDeviceOverview -Database $Database
 
@@ -50,11 +54,11 @@ function Invoke-ZtTenantInfo {
         }
     }
 
-    if ($Pillar -in ('All', 'Network')) {
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'Network')) {
         Add-ZtOverviewM365ProtectionCircuit
     }
 
-    if ($Pillar -in ('All', 'Data')) {
+    if ((Test-ZtPillarSelected -Requested $Pillar -Pillar 'Data')) {
         Add-ZtDlpWorkloadCoverage
     }
 }

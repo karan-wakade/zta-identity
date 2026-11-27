@@ -1,0 +1,96 @@
+{
+    "_readme": "Edit this file before running Start-IdentityAssessment.ps1. Keys starting with _ are notes and are ignored. See README.md in this folder.",
+
+    "TenantId": "REPLACE-with-tenant-id-or-domain.onmicrosoft.com",
+    "Path": "./identity-report",
+    "Days": 1,
+    "DisableTelemetry": true,
+    "ShowLog": true,
+    "ExportLog": false,
+    "NoBrowser": false,
+    "UseDeviceCode": false,
+
+    "_ConnectAzure": "Set to true only if you want 21860 (Entra diagnostic settings) to run. Needs Reader on the Azure tenant root / subscriptions and a second sign-in.",
+    "ConnectAzure": false,
+
+    "ThrottleLimit": { "Export": 3, "Tests": 3 },
+
+    "GlobalSettings": {
+        "_EmergencyAccessAccounts": "Your break-glass accounts. Use UserPrincipalName or object Id for users; use Id for a group (its members are resolved). Used by 21815, 21835, 90007 and the targeted user export.",
+        "EmergencyAccessAccounts": [
+            { "Type": "User", "UserPrincipalName": "REPLACE-breakglass1@tenant.onmicrosoft.com" },
+            { "Type": "User", "UserPrincipalName": "REPLACE-breakglass2@tenant.onmicrosoft.com" }
+        ]
+    },
+
+    "TestSettings": {
+        "_ExpectedFederatedDomains": "90001. Domains you expect to be federated (lower case). Leave empty to get an Investigate result listing all federated domains.",
+        "ExpectedFederatedDomains": [],
+
+        "_ExpectedExternalAuthMethods": "90002. Display names or app IDs of external authentication methods you expect.",
+        "ExpectedExternalAuthMethods": [],
+
+        "_ExpectedSyncPartnerTenantIds": "90004. Tenant IDs allowed to sync users into this tenant (cross-tenant sync).",
+        "ExpectedSyncPartnerTenantIds": [],
+
+        "_ApprovedPartnerTenantIds": "90005. Tenant IDs of partners (GDAP/DAP/MSP) approved to hold directory roles here.",
+        "ApprovedPartnerTenantIds": [],
+
+        "_ExemptCaExclusionObjectIds": "90007. Object IDs of users/groups/roles intentionally excluded from CA with no fallback policy (break-glass accounts are exempt automatically).",
+        "ExemptCaExclusionObjectIds": [],
+
+        "_CaStaleDays": "90009. Report-only or disabled CA policies unchanged for longer than this are flagged.",
+        "CaStaleDays": 30,
+
+        "_Tier0RoleTemplateIds": "90013. Role template IDs treated as tier-0. Default: Global Admin, Privileged Role Admin, Privileged Auth Admin, Security Admin, CA Admin, App Admin, Cloud App Admin, Hybrid Identity Admin, Auth Policy Admin, User Admin.",
+        "Tier0RoleTemplateIds": [
+            "62e90394-69f5-4237-9190-012177145e10",
+            "e8611ab8-c189-46e8-94e1-60213ab1f814",
+            "7be44c8a-adaf-4e2a-84d6-ab2649e08a13",
+            "194ae4cb-b126-40b2-bd5b-6091b380977d",
+            "b1be1c3e-b65d-4f19-8427-f6fa0d97feb9",
+            "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3",
+            "158c047a-c907-4556-b7ef-446551a6b5f7",
+            "8ac3fc64-6eca-42ea-9e69-59f4c7b60eb2",
+            "0526716b-113d-4c15-b2c8-68e3c22b9f80",
+            "fe930be7-5e62-47db-91af-98c3a49a38b1"
+        ],
+
+        "_PimApprovalRequiredRoleTemplateIds": "90013. Roles whose activation must require approval. Default: Global Admin, Privileged Role Admin, Privileged Auth Admin.",
+        "PimApprovalRequiredRoleTemplateIds": [
+            "62e90394-69f5-4237-9190-012177145e10",
+            "e8611ab8-c189-46e8-94e1-60213ab1f814",
+            "7be44c8a-adaf-4e2a-84d6-ab2649e08a13"
+        ],
+
+        "_PimMaxActivationHours": "90013. Maximum allowed activation duration for tier-0 roles.",
+        "PimMaxActivationHours": 8,
+
+        "_TrustedLocationMinPrefix": "90014. Trusted IP ranges broader than these prefixes are flagged.",
+        "TrustedLocationMinIPv4Prefix": 16,
+        "TrustedLocationMinIPv6Prefix": 32
+    },
+
+    "_ExcludeTests": "Upstream Identity/AI tests left out of the run. Move an ID out of a list to run it again. Add your own IDs to Mine.",
+    "ExcludeTests": {
+        "_ByChoice": "App/service principal permissions and ownership, admin counts: known and handled with exceptions.",
+        "ByChoice": [21770, 21771, 21772, 21773, 21774, 21812, 21813, 21836, 21867, 21868, 21869, 21896, 24518],
+
+        "_NeedsFullObjectExport": "Need every user, app, service principal or sign-in in the tenant. These are what made the full run hang.",
+        "NeedsFullObjectExport": [21777, 21801, 21811, 21858, 21877, 21884, 21885, 21886, 21888, 21992, 23183, 61008, 61011, 61014],
+
+        "_NeedsAzureOrSentinel": "Read Azure / Microsoft Sentinel / Defender for Cloud resources.",
+        "NeedsAzureOrSentinel": [61002, 61004, 61016, 61017, 61018, 61021, 61022, 61023, 61024],
+
+        "_OutsideIdentityScope": "Tagged AI but belong to Purview (Data) or Global Secure Access (Network): sensitivity labels, DLP, insider risk, AI gateway. Need Exchange/Security & Compliance/SharePoint connections.",
+        "OutsideIdentityScope": [25415, 35003, 35004, 35005, 35006, 35007, 35008, 35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35019, 35020, 35021, 35022, 35023, 35024, 35025, 35030, 35032, 35033, 35034, 35035, 35036, 35038, 35039, 35040, 35041],
+
+        "_UpstreamPlaceholder": "Not implemented upstream yet; they always report 'Planned for future release'. 21843 is covered by 90010; 21855/21857 by 90016.",
+        "UpstreamPlaceholder": [21781, 21789, 21795, 21798, 21800, 21821, 21831, 21832, 21833, 21834, 21843, 21851, 21854, 21855, 21857, 21859, 21864, 21870, 21876, 21881, 21882, 21887, 21890, 21891, 21893, 21894, 21895, 21897, 21898, 21899, 21912, 21983, 21984, 21985, 22072],
+
+        "Mine": []
+    },
+
+    "_ExcludeExports": "Bulk exports that are skipped. User and UserRegistrationDetails are replaced by targeted versions (privileged + break-glass users only) and should not be listed here.",
+    "ExcludeExports": ["Application", "ServicePrincipal", "ServicePrincipalSignIn", "SignIn", "Device", "ConfigurationPolicy"]
+}

@@ -324,3 +324,29 @@ They will block their worker until their dependency is completed and could risk 
 
 	Pillar = 'Devices'
 }
+
+<#
+[Custom] Identity profile: targeted replacements for full-directory exports.
+Only used when PSFConfig 'ZeroTrustAssessment.Custom.TargetedMode' is $true (set by Start-IdentityAssessment.ps1).
+They replace the upstream entries of the same Name, and must stay last because they wait on earlier exports.
+#>
+@{
+	Name = 'User'
+	Profile = 'Targeted'
+	Type = 'TargetedUser'
+	Mode = 'User'
+	InputNames = @('RoleAssignment', 'RoleAssignmentScheduleInstance', 'RoleEligibilityScheduleInstance', 'RoleAssignmentGroup', 'RoleAssignmentScheduleInstanceGroup', 'RoleEligibilityScheduleInstanceGroup')
+
+	Pillar = @('Identity', 'Network', 'AI')
+	DependsOn = 'RoleAssignmentGroup'
+}
+@{
+	Name = 'UserRegistrationDetails'
+	Profile = 'Targeted'
+	Type = 'TargetedUser'
+	Mode = 'UserRegistrationDetails'
+
+	Pillar = 'Identity'
+	ExcludePlan = @('Free')
+	DependsOn = 'User'
+}

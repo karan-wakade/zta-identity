@@ -14,6 +14,13 @@
     [CmdletBinding()]
     param()
 
+    # [Custom] Identity profile: use the trimmed scope list from custom/graph-scopes.json when it is enabled.
+    # Start-IdentityAssessment.ps1 sets this, so the consent prompt and the context check both use the same list.
+    $customScopes = @(Get-PSFConfigValue -FullName 'ZeroTrustAssessment.Custom.GraphScopes' -Fallback @())
+    if ($customScopes.Count -gt 0) {
+        return ($customScopes | Sort-Object -Unique)
+    }
+
     # Any changes made to these permission scopes should be reflected in the documentation.
     # /zerotrustassessment/website/docs/sections/permissions.md
 

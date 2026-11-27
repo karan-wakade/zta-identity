@@ -120,6 +120,15 @@ function Export-ZtTenantData {
 	Write-PSFMessage "Checking applicable exports for the current configuration... $exportConfigPath"
 	$exportConfig = Import-PSFPowerShellDataFile -Path $exportConfigPath -Psd1Mode Safe
 	$includedExports = @()
+
+	#region [Custom] Identity profile: targeted exports and exclusions
+	# TargetedMode: an export entry with Profile = 'Targeted' replaces the full export of the same Name.
+	# ExcludeExports: names of exports to skip entirely (their tables are created empty from the model files).
+	$customTargetedMode = [bool](Get-PSFConfigValue -FullName 'ZeroTrustAssessment.Custom.TargetedMode' -Fallback $false)
+	$customExcludeExports = @(Get-PSFConfigValue -FullName 'ZeroTrustAssessment.Custom.ExcludeExports' -Fallback @())
+	$targetedNames = @($exportConfig | Where-Object { $_.Profile -eq 'Targeted' } | ForEach-Object { $_.Name })
+	#endregion [Custom]
+
 	$applicableExports = foreach ($exportCfg in $exportConfig) {
 		if (-not $exportCfg.Name) {
 			Write-PSFMessage -Level Error -Message @"
@@ -130,6 +139,14 @@ https://github.com/microsoft/zerotrustassessment/issues
 			continue
 		}
 		if ($Pillar -ne 'All' -and $exportCfg.Pillar -notcontains $Pillar) { continue }
+		# [Custom] Identity profile filters
+		if (-not (Test-ZtPillarSelected -Requested $Pillar -Pillar $exportCfg.Pillar)) { continue }
+		if ($customExcludeExports -contains $exportCfg.Name) {
+			Write-PSFMessage "[Custom] Skipping export '$($exportCfg.Name)' (listed in ExcludeExports)" -Tag Export, custom
+			continue
+		}
+		if ($exportCfg.Profile -eq 'Targeted' -and -not $customTargetedMode) { continue }
+		if ($customTargetedMode -and $exportCfg.Profile -ne 'Targeted' -and $targetedNames -contains $exportCfg.Name) { continue }
 		if ($exportCfg.Environment -and $exportCfg.Environment -notcontains $azureEnvironment) { continue }
 		if ($exportCfg.IncludePlan -and $entraIDPlan -notin $exportCfg.IncludePlan) { continue }
 		if ($exportCfg.ExcludePlan -and $entraIDPlan -in $exportCfg.ExcludePlan) { continue }
@@ -152,6 +169,9 @@ https://github.com/microsoft/zerotrustassessment/issues
 
 		$exportCfg
 	}
+
+	# [Custom] Let targeted exports know which inputs are scheduled in this run, so they wait for them
+	Set-PSFConfig -FullName 'ZeroTrustAssessment.Custom.ScheduledExports' -Value @($applicableExports | ForEach-Object { $_.Name })
 
 	if (-not $applicableExports -or $applicableExports.Count -eq 0) {
 		Write-PSFMessage "No applicable exports found for the current configuration. Nothing to export."

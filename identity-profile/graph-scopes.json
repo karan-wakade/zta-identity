@@ -1,0 +1,28 @@
+{
+    "_readme": "Delegated, read-only Microsoft Graph scopes for the identity profile. Consent these once for your own account (Grant-IdentityAssessmentConsent.ps1). The run refuses to start if any are missing from your token. Only change this if you add tests that need more.",
+    "Scopes": [
+        { "Scope": "AccessReview.Read.All",                            "UsedBy": "90016 access reviews",                                     "New": true },
+        { "Scope": "Application.Read.All",                             "UsedBy": "Agent identity exports (AI), legacy PowerShell app checks", "New": false },
+        { "Scope": "AuditLog.Read.All",                                "UsedBy": "Registration details for privileged users, sign-in activity on targeted users, agent overview", "New": false },
+        { "Scope": "CopilotPackages.Read.All",                         "UsedBy": "61005 Agent Registry",                                     "New": false },
+        { "Scope": "CrossTenantInformation.ReadBasic.All",             "UsedBy": "Resolving partner tenant names (90003, 90005, cross-tenant checks)", "New": false },
+        { "Scope": "Directory.Read.All",                               "UsedBy": "Most checks: users, groups, roles, domains, group settings, organization", "New": false },
+        { "Scope": "DirectoryRecommendations.Read.All",                "UsedBy": "Entra recommendations checks",                             "New": false },
+        { "Scope": "Domain.Read.All",                                  "UsedBy": "90001 federation configuration of federated domains",      "New": true },
+        { "Scope": "EntitlementManagement.Read.All",                   "UsedBy": "Entitlement management / access package checks",          "New": false },
+        { "Scope": "IdentityRiskEvent.Read.All",                       "UsedBy": "Risk detection triage checks",                             "New": false },
+        { "Scope": "IdentityRiskyServicePrincipal.Read.All",           "UsedBy": "Risky workload identity triage checks",                    "New": false },
+        { "Scope": "IdentityRiskyUser.Read.All",                       "UsedBy": "Risky user triage checks",                                 "New": false },
+        { "Scope": "LifecycleWorkflows-Workflow.Read.All",             "UsedBy": "61013 agent lifecycle automation",                         "New": false },
+        { "Scope": "OnPremDirectorySynchronization.Read.All",          "UsedBy": "90006 soft/hard-match takeover protections",               "New": true },
+        { "Scope": "Policy.Read.All",                                  "UsedBy": "Authorization, auth methods, cross-tenant, device registration and PIM policies", "New": false },
+        { "Scope": "Policy.Read.ConditionalAccess",                    "UsedBy": "Conditional Access policies and named locations",          "New": false },
+        { "Scope": "Policy.Read.PermissionGrant",                      "UsedBy": "Consent and permission grant policy checks",               "New": false },
+        { "Scope": "PrivilegedAccess.Read.AzureAD",                    "UsedBy": "PIM role checks",                                          "New": false },
+        { "Scope": "PrivilegedAssignmentSchedule.Read.AzureADGroup",   "UsedBy": "PIM for groups (privileged group members)",                "New": false },
+        { "Scope": "PrivilegedEligibilitySchedule.Read.AzureADGroup",  "UsedBy": "PIM for groups (privileged group members)",                "New": false },
+        { "Scope": "Reports.Read.All",                                 "UsedBy": "Authentication method and usage reports",                  "New": false },
+        { "Scope": "RoleManagement.Read.All",                          "UsedBy": "Role definitions, assignments, PIM policies (90005, 90013)", "New": false },
+        { "Scope": "UserAuthenticationMethod.Read.All",                "UsedBy": "Break-glass and privileged user authentication methods",   "New": false }
+    ]
+}

@@ -22,8 +22,15 @@ function Add-ZtTenantOverview {
     $deviceCount = Invoke-ZtGraphRequest -RelativeUri 'devices/$count' -OutputType PSObject
 
     if (Get-ZtLicense Intune) {
-        $managedDevices = Invoke-ZtGraphRequest -RelativeUri 'deviceManagement/managedDeviceOverview' -ApiVersion 'beta'
-        $managedDeviceCount = $managedDevices.enrolledDeviceCount -as [int] ?? 0
+        # [Custom] The identity profile does not request Intune scopes, so tolerate a 403 here.
+        try {
+            $managedDevices = Invoke-ZtGraphRequest -RelativeUri 'deviceManagement/managedDeviceOverview' -ApiVersion 'beta' -ErrorAction Stop
+            $managedDeviceCount = $managedDevices.enrolledDeviceCount -as [int] ?? 0
+        }
+        catch {
+            Write-PSFMessage -Level Verbose "[Custom] Skipping managed device count: $_"
+            $managedDeviceCount = 0
+        }
     }
     else {
         # Keep this metric Intune-only when the Intune license is not available

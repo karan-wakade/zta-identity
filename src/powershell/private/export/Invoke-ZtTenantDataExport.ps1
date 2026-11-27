@@ -147,6 +147,11 @@
 					$exportParam = $Export | ConvertTo-PSFHashtable -ReferenceCommand Export-ZtGraphEntityPrivilegedGroup
 					$result.Output = Export-ZtGraphEntityPrivilegedGroup @exportParam -ExportPath $ExportPath -ErrorAction Stop
 				}
+				# [Custom] Targeted user / registration export for the identity profile
+				TargetedUser {
+					$exportParam = $Export | ConvertTo-PSFHashtable -ReferenceCommand Export-ZtGraphEntityTargetedUser
+					$result.Output = Export-ZtGraphEntityTargetedUser @exportParam -ExportPath $ExportPath -ErrorAction Stop
+				}
 				default {
 					$exportParam = $Export | ConvertTo-PSFHashtable -ReferenceCommand Export-ZtGraphEntity
 					$result.Output = Export-ZtGraphEntity @exportParam -ExportPath $ExportPath -ErrorAction Stop
