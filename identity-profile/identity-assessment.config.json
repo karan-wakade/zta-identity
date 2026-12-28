@@ -1,5 +1,5 @@
 {
-    "_readme": "Edit this file before running Start-IdentityAssessment.ps1. Keys starting with _ are notes and are ignored. See README.md in this folder.",
+    "_readme": "Copy this file to identity-assessment.config.local.json (git-ignored) and edit the copy, so tenant details are never committed. Keys starting with _ are notes and are ignored. See README.md in this folder.",
 
     "TenantId": "REPLACE-with-tenant-id-or-domain.onmicrosoft.com",
     "Path": "./identity-report",
@@ -73,8 +73,8 @@
 
     "_ExcludeTests": "Upstream Identity/AI tests left out of the run. Move an ID out of a list to run it again. Add your own IDs to Mine.",
     "ExcludeTests": {
-        "_ByChoice": "App/service principal permissions and ownership, admin counts: known and handled with exceptions.",
-        "ByChoice": [21770, 21771, 21772, 21773, 21774, 21812, 21813, 21836, 21867, 21868, 21869, 21896, 24518],
+        "_OffByDefault": "App/service principal permission and ownership checks, and admin count checks. Move IDs to run them; app checks also need Application and ServicePrincipal removed from ExcludeExports.",
+        "OffByDefault": [21770, 21771, 21772, 21773, 21774, 21812, 21813, 21836, 21867, 21868, 21869, 21896, 24518],
 
         "_NeedsFullObjectExport": "Need every user, app, service principal or sign-in in the tenant. These are what made the full run hang.",
         "NeedsFullObjectExport": [21777, 21801, 21811, 21858, 21877, 21884, 21885, 21886, 21888, 21992, 23183, 61008, 61011, 61014],

@@ -13,7 +13,7 @@
       + Only the Graph scopes in graph-scopes.json are requested and checked.
 
 .PARAMETER ConfigPath
-    Path to the config file. Defaults to identity-assessment.config.json next to this script.
+    Path to the config file. Defaults to identity-assessment.config.local.json next to this script if it exists, else identity-assessment.config.json.
 
 .PARAMETER ListTests
     Print the tests that would run and exit without connecting.
@@ -34,7 +34,10 @@
 [CmdletBinding()]
 param (
     [string]
-    $ConfigPath = (Join-Path $PSScriptRoot 'identity-assessment.config.json'),
+    $ConfigPath = $(
+        $local = Join-Path $PSScriptRoot 'identity-assessment.config.local.json'
+        if (Test-Path $local) { $local } else { Join-Path $PSScriptRoot 'identity-assessment.config.json' }
+    ),
 
     [switch]
     $ListTests,

@@ -407,3 +407,7 @@ ZeroTrustReport
 /src/powershell/export
 ZeroTrustReport
 /code-tests/TestResults
+
+# Identity profile: never commit tenant config or output
+identity-profile/*.local.json
+**/identity-report/

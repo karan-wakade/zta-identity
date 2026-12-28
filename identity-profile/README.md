@@ -8,13 +8,13 @@ A customised run of Microsoft's [Zero Trust Assessment](https://github.com/micro
 - exports users and registration details **only for privileged and break-glass accounts**,
 - requests a **trimmed list of 23 read-only Graph scopes** instead of the upstream list.
 
-Based on upstream `main` at commit `5937610` (module version 3.1.0).
+Unofficial fork (module version 3.1.0). Not affiliated with or supported by Microsoft. MIT licensed, like upstream.
 
 ## Folder contents
 
 | File | What it is | Edit it? |
 | --- | --- | --- |
-| `identity-assessment.config.json` | Tenant, break-glass accounts, thresholds, allow-lists, excluded tests | **Yes, before every first run** |
+| `identity-assessment.config.json` (copy to `.local.json`) | Tenant, break-glass accounts, thresholds, allow-lists, excluded tests | **Yes, before every first run** |
 | `graph-scopes.json` | The Graph scopes to consent | Only if you add tests |
 | `Grant-IdentityAssessmentConsent.ps1` | Consents the scopes for your account only and verifies the grant | No |
 | `Start-IdentityAssessment.ps1` | Runs the assessment | No |
@@ -24,13 +24,11 @@ Based on upstream `main` at commit `5937610` (module version 3.1.0).
 ### 1. Get the code
 
 ```powershell
-git clone https://github.com/microsoft/zerotrustassessment.git
-cd zerotrustassessment
-git checkout -b identity-profile 5937610
-git am -3 path\to\zta-identity-profile.patch
+git clone https://github.com/karan-wakade/zta-identity.git
+cd zta-identity
 ```
 
-The patch lands as one commit on its own branch, so you can read it with `git show` and rebase it onto newer upstream releases later. `git am -3` copes with Windows CRLF checkouts; plain `git apply` may not.
+No git? Use **Code > Download ZIP** on the repository page, extract it, then run `Get-ChildItem -Recurse | Unblock-File` in the folder.
 
 Requirements: Windows, PowerShell 7.6 or later. The first `Import-Module` downloads the module's pinned dependencies (PSFramework, Microsoft.Graph.Authentication and others) from the PowerShell Gallery into `%APPDATA%\ZeroTrustAssessment\Modules`.
 
@@ -38,7 +36,14 @@ The patched files are no longer signed by Microsoft. In a normal PowerShell sess
 
 ### 2. Edit the config
 
-Open `identity-assessment.config.json` and set at least:
+Copy the template and edit the **copy**. It is git-ignored, so your tenant details can't be committed by accident:
+
+```powershell
+cd identity-profile
+Copy-Item identity-assessment.config.json identity-assessment.config.local.json
+```
+
+In `identity-assessment.config.local.json` set at least:
 
 - `TenantId`: tenant GUID or `*.onmicrosoft.com` domain.
 - `GlobalSettings.EmergencyAccessAccounts`: your break-glass accounts (UPN or object ID; a group by ID).
@@ -47,7 +52,6 @@ Open `identity-assessment.config.json` and set at least:
 Then preview the selection without signing in:
 
 ```powershell
-cd identity-profile
 ./Start-IdentityAssessment.ps1 -ListTests
 ```
 
@@ -136,7 +140,7 @@ Results are **Fail** (fix it), **Investigate** (review the list, then add expect
 
 Listed by reason in `ExcludeTests`; move an ID out of its list to run it again.
 
-- **ByChoice** – app/SP permissions and ownership, admin counts (handled with known exceptions).
+- **OffByDefault** – app/service principal permission and ownership checks, and admin count checks. Several need the app exports this profile skips.
 - **NeedsFullObjectExport** – need every user, app, SP or sign-in; these caused the hang.
 - **NeedsAzureOrSentinel** – read Azure, Sentinel or Defender for Cloud.
 - **OutsideIdentityScope** – tagged AI but really Purview (labels, DLP, insider risk) or Global Secure Access.
@@ -165,8 +169,9 @@ Without `Start-IdentityAssessment.ps1` setting the `ZeroTrustAssessment.Custom.*
 ## Updating from upstream
 
 ```powershell
-git fetch origin
-git rebase origin/main      # on the identity-profile branch
+git remote add upstream https://github.com/microsoft/zerotrustassessment.git
+git fetch upstream
+git merge upstream/main
 ```
 
 Conflicts, if any, will be in the handful of patched upstream files above. Re-check the placeholder list against new releases; upstream may implement some of them.

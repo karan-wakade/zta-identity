@@ -3,6 +3,9 @@
 
 # Zero Trust Assessment
 
+> [!NOTE]
+> **Unofficial fork** with an identity and AI focused profile for large tenants. Start at [identity-profile/README.md](identity-profile/README.md). Not affiliated with or supported by Microsoft. The patched scripts are not signed.
+
 The Zero Trust Assessment is a PowerShell module for administrators who want to review their Microsoft 365 tenant and Azure security configuration. It runs read-only assessments, generates local reports, and provides recommendations to help prioritize improvements.
 
 > [!IMPORTANT]

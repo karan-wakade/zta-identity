@@ -46,7 +46,9 @@ $scopeFile.Scopes | Select-Object Scope, @{ n = 'New vs ZTA run'; e = { if ($_.N
 if ($ShowOnly) { return }
 
 if (-not $TenantId) {
-    $config = Get-Content -Path (Join-Path $PSScriptRoot 'identity-assessment.config.json') -Raw | ConvertFrom-Json
+    $configFile = Join-Path $PSScriptRoot 'identity-assessment.config.local.json'
+    if (-not (Test-Path $configFile)) { $configFile = Join-Path $PSScriptRoot 'identity-assessment.config.json' }
+    $config = Get-Content -Path $configFile -Raw | ConvertFrom-Json
     $TenantId = $config.TenantId
 }
 if (-not $TenantId -or $TenantId -like 'REPLACE*') { throw 'Pass -TenantId or set TenantId in identity-assessment.config.json.' }
