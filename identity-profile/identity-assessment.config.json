@@ -68,7 +68,44 @@
 
         "_TrustedLocationMinPrefix": "90014. Trusted IP ranges broader than these prefixes are flagged.",
         "TrustedLocationMinIPv4Prefix": 16,
-        "TrustedLocationMinIPv6Prefix": 32
+        "TrustedLocationMinIPv6Prefix": 32,
+
+        "_HighRiskPermissionPatterns": "90019 and 90021. Graph permissions treated as high-risk (wildcards allowed). Leave this key out to use the built-in list in Get-ZtCustomHighRiskPermission.ps1. To override it, add \"HighRiskPermissionPatterns\": [\"Mail.Read\", \"Files.*\"].",
+
+        "_ApprovedPrivilegedAgentIds": "90019. Object IDs of agents allowed to hold directory roles or high-risk application permissions.",
+        "ApprovedPrivilegedAgentIds": [],
+
+        "_AgentPermissionLookupLimit": "90019. Maximum number of agents whose application permissions are read (20 per request).",
+        "AgentPermissionLookupLimit": 2000,
+
+        "_ApprovedAgentPublisherTenantIds": "90020. Tenant IDs of outside organizations whose agent blueprints you accept. Your own tenant and Microsoft are always accepted.",
+        "ApprovedAgentPublisherTenantIds": [],
+
+        "_AiAppNamePrefixes": "90021. Enterprise apps whose display name starts with one of these are treated as AI apps.",
+        "AiAppNamePrefixes": ["ChatGPT", "OpenAI", "Claude", "Anthropic", "Gemini", "Perplexity", "DeepSeek", "Mistral", "Grok", "Cursor", "Windsurf", "Notion", "Glean", "Grammarly", "Jasper", "Otter", "Fireflies", "Read AI", "read.ai", "Fathom", "tl;dv", "Tactiq", "Zapier", "n8n", "Manus"],
+
+        "_ApprovedAiAppIds": "90021. App (client) IDs of AI apps you have approved.",
+        "ApprovedAiAppIds": [],
+
+        "_ApprovedMcpClientAppIds": "90023. App (client) IDs of MCP clients allowed to use the Microsoft MCP Server for Enterprise.",
+        "ApprovedMcpClientAppIds": [],
+
+        "_RestrictedCommandLineTools": "90024. Command-line tools that should be limited to assigned users. Remove the ones you leave open on purpose.",
+        "RestrictedCommandLineTools": [
+            { "Name": "Microsoft Graph PowerShell", "AppId": "14d82eec-204b-4c2f-b7e8-296a70dab67e" },
+            { "Name": "Azure CLI", "AppId": "04b07795-8ddb-461a-bbee-02f9e1bf7b46" },
+            { "Name": "Azure PowerShell", "AppId": "1950a258-227b-4e31-a9cf-717495945fc2" },
+            { "Name": "Graph Explorer", "AppId": "de8bc8b5-d9f9-48b1-a8ad-b748da725064" },
+            { "Name": "Exchange Online PowerShell", "AppId": "fb78d390-0c51-40cd-8e17-fdbfab77341b" },
+            { "Name": "Teams PowerShell", "AppId": "12128f48-ec9e-42f0-b203-ea49fb6af367" },
+            { "Name": "SharePoint Online PowerShell", "AppId": "9bc3ab49-b65d-410a-85ad-de819febfddc" }
+        ],
+
+        "_AcceptedLocationExceptionPolicyIds": "90026. IDs of MFA policies whose location exclusions you accept.",
+        "AcceptedLocationExceptionPolicyIds": [],
+
+        "_ExemptCaExcludedAppIds": "90027. App IDs intentionally excluded from all-apps policies.",
+        "ExemptCaExcludedAppIds": []
     },
 
     "_ExcludeTests": "Upstream Identity/AI tests left out of the run. Move an ID out of a list to run it again. Add your own IDs to Mine.",
@@ -85,7 +122,7 @@
         "_OutsideIdentityScope": "Tagged AI but belong to Purview (Data) or Global Secure Access (Network): sensitivity labels, DLP, insider risk, AI gateway. Need Exchange/Security & Compliance/SharePoint connections.",
         "OutsideIdentityScope": [25415, 35003, 35004, 35005, 35006, 35007, 35008, 35010, 35011, 35012, 35013, 35014, 35015, 35016, 35017, 35019, 35020, 35021, 35022, 35023, 35024, 35025, 35030, 35032, 35033, 35034, 35035, 35036, 35038, 35039, 35040, 35041],
 
-        "_UpstreamPlaceholder": "Not implemented upstream yet; they always report 'Planned for future release'. 21843 is covered by 90010; 21855/21857 by 90016.",
+        "_UpstreamPlaceholder": "Not implemented upstream yet; they always report 'Planned for future release'. 21832 is covered by 90022; 21843 by 90010; 21855/21857 by 90016.",
         "UpstreamPlaceholder": [21781, 21789, 21795, 21798, 21800, 21821, 21831, 21832, 21833, 21834, 21843, 21851, 21854, 21855, 21857, 21859, 21864, 21870, 21876, 21881, 21882, 21887, 21890, 21891, 21893, 21894, 21895, 21897, 21898, 21899, 21912, 21983, 21984, 21985, 22072],
 
         "Mine": []

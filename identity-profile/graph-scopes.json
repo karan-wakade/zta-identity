@@ -2,7 +2,7 @@
     "_readme": "Delegated, read-only Microsoft Graph scopes for the identity profile. Consent these once for your own account (Grant-IdentityAssessmentConsent.ps1). The run refuses to start if any are missing from your token. Only change this if you add tests that need more.",
     "Scopes": [
         { "Scope": "AccessReview.Read.All",                            "UsedBy": "90016 access reviews",                                     "New": true },
-        { "Scope": "Application.Read.All",                             "UsedBy": "Agent identity exports (AI), legacy PowerShell app checks", "New": false },
+        { "Scope": "Application.Read.All",                             "UsedBy": "Agent identity exports (AI), agent and AI app permissions, command-line tool checks", "New": false },
         { "Scope": "AuditLog.Read.All",                                "UsedBy": "Registration details for privileged users, sign-in activity on targeted users, agent overview", "New": false },
         { "Scope": "CopilotPackages.Read.All",                         "UsedBy": "61005 Agent Registry",                                     "New": false },
         { "Scope": "CrossTenantInformation.ReadBasic.All",             "UsedBy": "Resolving partner tenant names (90003, 90005, cross-tenant checks)", "New": false },

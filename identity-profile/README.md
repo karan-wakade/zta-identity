@@ -2,7 +2,7 @@
 
 A customised run of Microsoft's [Zero Trust Assessment](https://github.com/microsoft/zerotrustassessment) (ZTA) that:
 
-- runs only **Identity** and **AI** pillar tests (95 by default: 79 upstream + 16 new `900xx` checks),
+- runs only **Identity** and **AI** pillar tests (111 by default: 81 upstream + 30 new `900xx` checks),
 - reads **settings and policies** rather than every object in the tenant,
 - skips the bulk exports that hang on large tenants (applications, service principals, sign-in logs, devices),
 - exports users and registration details **only for privileged and break-glass accounts**,
@@ -86,7 +86,7 @@ All delegated, all read-only. **New** = not in the grant from the earlier ZTA ru
 | Scope | Used for | New |
 | --- | --- | --- |
 | AccessReview.Read.All | 90016 access reviews | **Yes** |
-| Application.Read.All | Agent identity exports, legacy PowerShell app checks | |
+| Application.Read.All | Agent identity exports, agent and AI app permissions, command-line tool checks | |
 | AuditLog.Read.All | Registration details and sign-in activity for privileged users, agent overview | |
 | CopilotPackages.Read.All | 61005 Agent Registry | |
 | CrossTenantInformation.ReadBasic.All | Resolving partner tenant names | |
@@ -133,6 +133,24 @@ What the scopes can actually read is limited by your directory roles (delegated 
 | 90014 | Trusted named locations are not overly broad | `TrustedLocationMinIPv4Prefix`, `TrustedLocationMinIPv6Prefix` |
 | 90015 | Certificate-based auth uses high-affinity bindings | |
 | 90016 | Recurring access reviews for privileged roles and guests | |
+| 90017 | AI: agent blueprints don't use client secrets or certificates | |
+| 90018 | AI: blueprints don't let agents inherit all permissions of an API (see note) | |
+| 90019 | AI: agents and agent users don't hold directory roles or high-risk Graph permissions | `ApprovedPrivilegedAgentIds`, `HighRiskPermissionPatterns`, `AgentPermissionLookupLimit` |
+| 90020 | AI: agent blueprints from other organizations are approved and verified | `ApprovedAgentPublisherTenantIds` |
+| 90021 | AI: third-party AI apps don't have unapproved access to company data | `AiAppNamePrefixes`, `ApprovedAiAppIds`, `HighRiskPermissionPatterns` |
+| 90022 | Groups excluded from CA policies are role-assignable or in a restricted admin unit | |
+| 90023 | AI: MCP clients of the Microsoft MCP Server for Enterprise are approved | `ApprovedMcpClientAppIds` |
+| 90024 | Admin command-line tools require assignment | `RestrictedCommandLineTools` |
+| 90025 | Authentication contexts used by PIM are enforced by an enabled CA policy | |
+| 90026 | MFA policies don't exempt trusted networks | `AcceptedLocationExceptionPolicyIds` |
+| 90027 | Apps excluded from all-apps CA policies are covered by another policy | `ExemptCaExcludedAppIds` |
+| 90028 | Custom authentication strengths don't accept SMS, voice, reusable TAP or a single factor | |
+| 90029 | Admins are limited to device-bound passkeys | |
+| 90030 | Named locations are used by an enabled CA policy | |
+
+90018 reads blueprint inheritance settings, which Microsoft documents as needing **Agent ID Administrator** (or ownership of the blueprint). With Global Reader alone it may report *Investigate* and say what it couldn't read. Nothing else in the run needs that role.
+
+A `.local.json` made before 90017 to 90030 were added keeps working; the new checks use built-in defaults for keys it doesn't have.
 
 Results are **Fail** (fix it), **Investigate** (review the list, then add expected items to the config so later runs pass), or **Pass**.
 
@@ -162,7 +180,7 @@ All changes are marked `[Custom]` in the source.
 | `src/powershell/private/tenantinfo/Invoke-ZtTenantInfo.ps1` | Skips overview tiles for excluded pillars and the sign-in based tiles |
 | `src/powershell/private/tenantinfo/Add-ZtTenantOverview.ps1` | Tolerates missing Intune scope |
 | `src/powershell/public/Get-ZtGraphScope.ps1` | Uses the trimmed scope list when set |
-| `src/powershell/tests/Test-Assessment.900*.ps1/.md` | The 16 new checks |
+| `src/powershell/tests/Test-Assessment.900*.ps1/.md` | The 30 new checks |
 
 Without `Start-IdentityAssessment.ps1` setting the `ZeroTrustAssessment.Custom.*` values, the module behaves exactly like upstream.
 
