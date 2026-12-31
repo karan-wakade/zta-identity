@@ -74,6 +74,16 @@ Activate **Global Reader** in PIM (it covers the reads), then:
 
 The report opens when done: `identity-report/ZeroTrustAssessmentReport.html`. Logs are in `identity-report/zt-export/logs/<run>/`. If it stops during the test stage, rerun with `-Resume` to reuse the collected data.
 
+**"Windows reused an old sign-in token"**: Graph PowerShell signs in through Windows, which can keep handing out a token from before your PIM activation. Closing PowerShell doesn't clear it. Run:
+
+```powershell
+./Start-IdentityAssessment.ps1 -FreshSignIn
+```
+
+This removes the account's cached sign-in, so other apps that use the Windows sign-in may ask you to sign in again.
+
+**"has no active Global Reader role"**: the script prints the account and tenant it signed in with. Check that they match where you activated the role. If it picked the wrong account, `-FreshSignIn` lets you choose again.
+
 ### 5. Clean up
 
 - Move the report somewhere access-controlled and delete `identity-report/zt-export` (it contains raw tenant data).

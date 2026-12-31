@@ -21,6 +21,10 @@
 .PARAMETER Resume
     Reuse the export and database from a previous run in the same Path (skips data collection).
 
+.PARAMETER FreshSignIn
+    If the sign-in has no Global Reader role (old token, or Windows picked the wrong account), removes
+    that account's cached sign-in and prompts again. Other apps that use the Windows sign-in may ask you to sign in again.
+
 .EXAMPLE
     PS> ./Start-IdentityAssessment.ps1 -ListTests
 
@@ -43,7 +47,10 @@ param (
     $ListTests,
 
     [switch]
-    $Resume
+    $Resume,
+
+    [switch]
+    $FreshSignIn
 )
 
 $ErrorActionPreference = 'Stop'
@@ -103,35 +110,71 @@ $connectParams = @{ Service = $services; TenantId = $config.TenantId; Force = $t
 if ($config.UseDeviceCode) { $connectParams.UseDeviceCode = $true }
 Connect-ZtAssessment @connectParams
 
-$granted = @((Get-MgContext).Scopes)
-$missing = @($scopes | Where-Object { $granted -notcontains $_ })
-if ($missing.Count -gt 0) {
-    throw "Your token is missing these scopes: $($missing -join ', '). Run Grant-IdentityAssessmentConsent.ps1 first."
-}
-
-# Check the directory roles inside the token (wids claim), not just your PIM activation
+# Roles that can read everything this assessment needs
 $readerRoles = @{
     'f2ef992c-3afb-46b9-b7cf-a126ee74c451' = 'Global Reader'
     '62e90394-69f5-4237-9190-012177145e10' = 'Global Administrator'
     '5d6b6bb7-de71-4623-b4af-96380a352509' = 'Security Reader'
     '194ae4cb-b126-40b2-bd5b-6091b380977d' = 'Security Administrator'
 }
-$tokenRoles = $null
-try {
-    $response = Invoke-MgGraphRequest -Method GET -Uri 'v1.0/me?$select=id' -OutputType HttpResponseMessage
-    $jwt = $response.RequestMessage.Headers.Authorization.Parameter
-    $payload = $jwt.Split('.')[1].Replace('-', '+').Replace('_', '/')
-    $payload = $payload.PadRight($payload.Length + (4 - $payload.Length % 4) % 4, '=')
-    $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
-    $tokenRoles = @($claims.wids | Where-Object { $readerRoles.ContainsKey($_) } | ForEach-Object { $readerRoles[$_] })
-}
-catch { Write-Warning "Could not read roles from the token ($_). Continuing." }
-if ($null -ne $tokenRoles) {
-    if ($tokenRoles.Count -eq 0) {
-        throw "Your token has no Global Reader (or equivalent) role. Activate Global Reader in PIM, wait 2-3 minutes, close this PowerShell window and run again."
+
+function Get-SessionRole {
+    # Token: roles inside the access token (wids claim). Active: roles Entra says the account has right now.
+    # Either is $null when it could not be read.
+    $result = [pscustomobject]@{ Token = $null; Active = $null; IssuedAt = $null }
+    try {
+        $response = Invoke-MgGraphRequest -Method GET -Uri 'v1.0/me?$select=id' -OutputType HttpResponseMessage
+        $payload = $response.RequestMessage.Headers.Authorization.Parameter.Split('.')[1].Replace('-', '+').Replace('_', '/')
+        $payload = $payload.PadRight($payload.Length + (4 - $payload.Length % 4) % 4, '=')
+        $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
+        $result.Token = @($claims.wids | Where-Object { $_ -and $readerRoles.ContainsKey($_) } | ForEach-Object { $readerRoles[$_] })
+        if ($claims.iat) { $result.IssuedAt = [DateTimeOffset]::FromUnixTimeSeconds([long]$claims.iat).LocalDateTime }
     }
-    Write-Host "Token roles: $($tokenRoles -join ', ')" -ForegroundColor DarkGray
+    catch { Write-Verbose "Could not read roles from the token: $_" }
+    try {
+        $live = Invoke-MgGraphRequest -Method GET -Uri 'v1.0/me/transitiveMemberOf/microsoft.graph.directoryRole?$select=displayName,roleTemplateId' -OutputType PSObject
+        $result.Active = @($live.value | Where-Object { $_.roleTemplateId })
+    }
+    catch { Write-Verbose "Could not read active roles: $_" }
+    $result
 }
+
+$session = $null
+foreach ($attempt in 1, 2) {
+    $context = Get-MgContext
+    Write-Host "Signed in as $($context.Account) (tenant $($context.TenantId))" -ForegroundColor Cyan
+
+    $missing = @($scopes | Where-Object { @($context.Scopes) -notcontains $_ })
+    if ($missing.Count -gt 0) {
+        throw "Your token is missing these scopes: $($missing -join ', '). Run Grant-IdentityAssessmentConsent.ps1 first, signed in as the account you run this with."
+    }
+
+    $session = Get-SessionRole
+    if ($null -eq $session.Token -or $session.Token.Count -gt 0) { break }
+
+    # Either the token predates the role activation, or Windows picked another account. A new sign-in fixes both.
+    if ($FreshSignIn -and $attempt -eq 1) {
+        Write-Host 'This sign-in has no Global Reader role. Clearing it. Pick the account you activated the role on...' -ForegroundColor Yellow
+        $signOut = @{ ErrorAction = 'Ignore' }
+        if ((Get-Command Disconnect-MgGraph).Parameters.ContainsKey('SignOutFromBroker')) { $signOut.SignOutFromBroker = $true }
+        Disconnect-MgGraph @signOut | Out-Null
+        Connect-ZtAssessment @connectParams
+        continue
+    }
+
+    $activeReaders = @($session.Active | Where-Object { $_ -and $readerRoles.ContainsKey($_.roleTemplateId) })
+    if ($null -ne $session.Active -and $activeReaders.Count -eq 0) {
+        $have = if ($session.Active.Count) { ($session.Active.displayName | Sort-Object) -join ', ' } else { 'none' }
+        throw "$($context.Account) has no active Global Reader role in tenant $($context.TenantId). Active roles found: $have. Check that you activated the role on this account and in this tenant. If you just activated it, wait a few minutes. If this is the wrong account, run again with -FreshSignIn and pick the right one."
+    }
+
+    # The role is active (or could not be checked), but the token was issued without it
+    $issued = if ($session.IssuedAt) { " (issued $($session.IssuedAt.ToString('HH:mm')))" } else { '' }
+    $hint = if ($FreshSignIn) { "A new sign-in didn't help. Set `"UseDeviceCode`": true in your config file, which bypasses the Windows sign-in cache, or wait for the old token to expire." } else { 'Run again with -FreshSignIn to clear it.' }
+    throw "Windows reused an old sign-in token$issued that doesn't include your Global Reader role. Closing PowerShell doesn't clear it. $hint"
+}
+if ($null -eq $session.Token) { Write-Warning 'Could not read roles from the token. Continuing with a test read.' }
+else { Write-Host "Token roles: $($session.Token -join ', ')" -ForegroundColor DarkGray }
 
 # Probe one role-gated endpoint before spending time on exports
 try { $null = Invoke-MgGraphRequest -Method GET -Uri 'beta/identity/conditionalAccess/policies?$top=1&$select=id' }
